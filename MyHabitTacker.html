@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habit & Food Tracker</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    background:#fffdf5;
+    padding:20px;
+    color:#333;
+}
+
+.container{
+    max-width:1400px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    background:#4f8ef7;
+    color:white;
+    padding:20px;
+    border-radius:20px;
+    margin-bottom:25px;
+    box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:20px;
+    box-shadow:0 5px 15px rgba(0,0,0,.08);
+    margin-bottom:25px;
+}
+
+h2{
+    margin-bottom:15px;
+    color:#4f8ef7;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    overflow:hidden;
+    border-radius:15px;
+}
+
+th{
+    background:#4f8ef7;
+    color:white;
+    padding:12px;
+}
+
+td{
+    padding:10px;
+    text-align:center;
+    border:1px solid #f5edb2;
+}
+
+tbody tr{
+    background:#fff9d6;
+}
+
+tbody tr:nth-child(even){
+    background:#fff5b8;
+}
+
+.habit-name{
+    text-align:left;
+    font-weight:600;
+}
+
+input[type="checkbox"]{
+    width:22px;
+    height:22px;
+    cursor:pointer;
+    accent-color:#4f8ef7;
+    transition:all .25s ease;
+}
+
+input[type="checkbox"]:checked{
+    transform:scale(1.4);
+}
+
+.progress-wrapper{
+    width:100%;
+    background:#ececec;
+    border-radius:50px;
+    overflow:hidden;
+    height:18px;
+}
+
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#4f8ef7,#8ab6ff);
+    transition:.3s;
+}
+
+.progress-text{
+    margin-top:5px;
+    font-size:.8rem;
+}
+
+.time-cell{
+    font-weight:bold;
+}
+
+.footer{
+    text-align:center;
+    margin-top:15px;
+    color:#666;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📅 Habit, Food & Daily Tracker</h1>
+
+<div class="card">
+
+<h2>🌱 Weekly Habit Tracker</h2>
+
+<table id="habitTable">
+<thead>
+<tr>
+<th>Habit</th>
+<th>Mon</th>
+<th>Tue</th>
+<th>Wed</th>
+<th>Thu</th>
+<th>Fri</th>
+<th>Sat</th>
+<th>Sun</th>
+<th>Progress</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</div>
+
+<div class="card">
+
+<h2>🍽 Food Tracker (6 AM - 5 PM)</h2>
+
+<table id="foodTable">
+<thead>
+<tr>
+<th>Time</th>
+<th>Protein</th>
+<th>Carbs</th>
+<th>Veggies</th>
+</tr>
+</thead>
+
+<tbody id="foodBody"></tbody>
+
+</table>
+
+</div>
+
+<div class="footer">
+Data saves automatically using Local Storage.
+</div>
+
+</div>
+
+<script>
+
+const HABIT_KEY = "habitTrackerData";
+const FOOD_KEY = "foodTrackerData";
+
+const habits = [
+"Drink Water",
+"Exercise",
+"Read 20 Minutes",
+"Meditate"
+];
+
+const hours = [
+"6 AM",
+"7 AM",
+"8 AM",
+"9 AM",
+"10 AM",
+"11 AM",
+"12 PM",
+"1 PM",
+"2 PM",
+"3 PM",
+"4 PM",
+"5 PM"
+];
+
+let habitData =
+JSON.parse(localStorage.getItem(HABIT_KEY)) || {};
+
+let foodData =
+JSON.parse(localStorage.getItem(FOOD_KEY)) || {};
+
+const tbody =
+document.querySelector("#habitTable tbody");
+
+function saveHabits(){
+localStorage.setItem(
+HABIT_KEY,
+JSON.stringify(habitData)
+);
+}
+
+function saveFood(){
+localStorage.setItem(
+FOOD_KEY,
+JSON.stringify(foodData)
+);
+}
+
+function updateProgress(index){
+
+const checks =
+document.querySelectorAll(
+`input[data-habit="${index}"]`
+);
+
+const completed =
+[...checks].filter(c=>c.checked).length;
+
+const percent =
+Math.round((completed/7)*100);
+
+document.getElementById(
+`bar-${index}`
+).style.width = percent + "%";
+
+document.getElementById(
+`text-${index}`
+).textContent =
+`${completed}/7 (${percent}%)`;
+}
+
+function buildHabits(){
+
+habits.forEach((habit,index)=>{
+
+if(!habitData[index]){
+habitData[index] =
+Array(7).fill(false);
+}
+
+const row =
+document.createElement("tr");
+
+let html =
+`<td class="habit-name">${habit}</td>`;
+
+for(let day=0; day<7; day++){
+
+html += `
+<td>
+<input
+type="checkbox"
+data-habit="${index}"
+data-day="${day}"
+${habitData[index][day] ? "checked" : ""}
+>
+</td>`;
+}
+
+html += `
+<td>
+<div class="progress-wrapper">
+<div
+class="progress-bar"
+id="bar-${index}">
+</div>
+</div>
+
+<div
+class="progress-text"
+id="text-${index}">
+</div>
+</td>`;
+
+row.innerHTML = html;
+
+tbody.appendChild(row);
+
+row.querySelectorAll(
+'input[type="checkbox"]'
+).forEach(box=>{
+
+box.addEventListener(
+"change",
+()=>{
+const d =
+box.dataset.day;
+
+habitData[index][d] =
+box.checked;
+
+saveHabits();
+updateProgress(index);
+});
+});
+
+updateProgress(index);
+
+});
+
+saveHabits();
+}
+
+function buildFoodTracker(){
+
+const body =
+document.getElementById("foodBody");
+
+hours.forEach((hour,rowIndex)=>{
+
+if(!foodData[rowIndex]){
+foodData[rowIndex] =
+[false,false,false];
+}
+
+const row =
+document.createElement("tr");
+
+row.innerHTML = `
+<td class="time-cell">${hour}</td>
+
+<td>
+<input type="checkbox"
+data-row="${rowIndex}"
+data-col="0"
+${foodData[rowIndex][0] ? "checked" : ""}
+>
+</td>
+
+<td>
+<input type="checkbox"
+data-row="${rowIndex}"
+data-col="1"
+${foodData[rowIndex][1] ? "checked" : ""}
+>
+</td>
+
+<td>
+<input type="checkbox"
+data-row="${rowIndex}"
+data-col="2"
+${foodData[rowIndex][2] ? "checked" : ""}
+>
+</td>
+`;
+
+body.appendChild(row);
+
+row.querySelectorAll(
+'input[type="checkbox"]'
+).forEach(box=>{
+
+box.addEventListener(
+"change",
+()=>{
+
+const r =
+box.dataset.row;
+
+const c =
+box.dataset.col;
+
+foodData[r][c] =
+box.checked;
+
+saveFood();
+
+});
+});
+
+});
+
+saveFood();
+}
+
+buildHabits();
+buildFoodTracker();
+
+</script>
+
+</body>
+</html>
